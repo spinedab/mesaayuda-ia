@@ -132,7 +132,7 @@ def descargar(ruta: str) -> tuple[str, str]:
 def a_pdf(markdown: str, destino: Path) -> None:
     """Imprime el contenido limpio a PDF con Chrome headless (un <h2> por página lógica)."""
     cuerpo: list[str] = []
-    for linea in markdown.splitlines():
+    for linea in markdown.replace("*", "").replace("> ", "").splitlines():
         m = re.match(r"(#{1,6}) (.*)", linea)
         if m:
             cuerpo.append(f"<h{len(m.group(1))}>{html.escape(m.group(2))}</h{len(m.group(1))}>")
