@@ -145,3 +145,9 @@ def test_lector_pdf_devuelve_pagina(tmp_path: Path) -> None:
 
     secciones = leer_pdf(corpus)
     assert secciones[0].pagina == 1 and "fiscal" in secciones[0].texto
+
+
+def test_bm25_ignora_palabras_vacias() -> None:
+    from app.embeddings import tokenizar_lexico
+
+    assert tokenizar_lexico("¿Cómo anulo una factura que ya fue validada?") == ["anulo", "factura", "validada"]

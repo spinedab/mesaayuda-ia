@@ -37,6 +37,21 @@ def tokenizar(texto: str) -> list[str]:
     return re.findall(r"[a-z0-9ñ]{2,}", plano)
 
 
+# Palabras vacías (es/en): sin esto, en preguntas largas BM25 puntúa por "una", "el", "no"…
+PALABRAS_VACIAS = frozenset(
+    "a al algo ante antes asi aun aunque cada como con contra cual cuando de del desde donde dos el ella ellas "
+    "ellos en entre era es esa ese eso esta estan estas este esto estos fue ha han hasta hay la las le les lo los "
+    "mas me mi mis muy ni no nos o os otra otro para pero por porque que quien se sea ser si sin sobre solo son su "
+    "sus tambien te tiene tu tus un una uno unas unos ya yo "
+    "the an and are as at be by for from in is it of on or that this to was with you your".split()
+)
+
+
+def tokenizar_lexico(texto: str) -> list[str]:
+    """Tokens para BM25: sin tildes y sin palabras vacías."""
+    return [t for t in tokenizar(texto) if t not in PALABRAS_VACIAS]
+
+
 class EmbedderOllama:
     """Embeddings locales con Ollama (por defecto bge-m3: multilingüe, 1024 dimensiones)."""
 

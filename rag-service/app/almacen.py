@@ -8,7 +8,7 @@ import faiss
 import numpy as np
 from rank_bm25 import BM25Okapi
 
-from app.embeddings import Vectores, tokenizar
+from app.embeddings import Vectores, tokenizar_lexico
 from app.modelos import Fragmento, FragmentoPuntuado
 
 RRF_K = 60  # constante estándar de Reciprocal Rank Fusion
@@ -29,7 +29,7 @@ class AlmacenVectorial:
         self._vectores = vectores
         self._indice = faiss.IndexFlatIP(vectores.shape[1])
         self._indice.add(vectores)
-        self._bm25 = BM25Okapi([tokenizar(f"{f.seccion} {f.texto}") for f in fragmentos])
+        self._bm25 = BM25Okapi([tokenizar_lexico(f"{f.seccion} {f.texto}") for f in fragmentos])
 
     @property
     def dimension(self) -> int:
@@ -42,7 +42,7 @@ class AlmacenVectorial:
         _, indices = self._indice.search(consulta, n)
         orden_vectorial = [int(i) for i in indices[0] if i >= 0]
 
-        puntajes_bm25 = self._bm25.get_scores(tokenizar(pregunta))
+        puntajes_bm25 = self._bm25.get_scores(tokenizar_lexico(pregunta))
         orden_bm25 = [int(i) for i in np.argsort(puntajes_bm25)[::-1][:n] if puntajes_bm25[i] > 0]
 
         fusion: dict[int, float] = {}

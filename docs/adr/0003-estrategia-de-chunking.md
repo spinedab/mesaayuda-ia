@@ -13,7 +13,7 @@ Los manuales son procedimentales: secciones cortas con pasos numerados ("Emitir 
 5. **Encabezado contextual:** al calcular el embedding se antepone la ruta de títulos; el texto citado no se altera.
 
 ## Por qué estos números
-- Con este corte los 131 fragmentos del corpus miden en promedio ~600 caracteres: la mayoría de procedimientos cabe entera en un fragmento.
+- Con este corte los 130 fragmentos del corpus miden en promedio ~600 caracteres: la mayoría de procedimientos cabe entera en un fragmento.
 - k = 4 fragmentos × ~225 tokens ≈ 900 tokens de contexto: deja margen para instrucciones, historial y respuesta dentro de 4 096 tokens, y mantiene bajo el costo por consulta (~1 200 tokens medidos en la evaluación).
 - Fragmentos pequeños dan citas precisas: el analista verifica un párrafo, no una página.
 

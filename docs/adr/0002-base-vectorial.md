@@ -3,11 +3,11 @@
 **Estado:** aceptada (para la prueba) · reemplazo previsto en producción
 
 ## Contexto
-El corpus son 10 manuales (131 fragmentos). La solución debe levantarse con un comando en el equipo del panel, sin cuentas de nube. Las preguntas de soporte mezclan lenguaje natural ("no me cuadra el cierre") con términos exactos (CUFE, NIT, `RINV/2025/0004`).
+El corpus son 10 manuales (130 fragmentos). La solución debe levantarse con un comando en el equipo del panel, sin cuentas de nube. Las preguntas de soporte mezclan lenguaje natural ("no me cuadra el cierre") con términos exactos (CUFE, NIT, `RINV/2025/0004`).
 
 ## Decisión
 - **Vectorial:** FAISS `IndexFlatIP` sobre vectores normalizados (coseno exacto), persistido en disco junto a los metadatos.
-- **Léxico:** BM25 (`rank-bm25`) sobre el mismo texto, con tokenización sin tildes.
+- **Léxico:** BM25 (`rank-bm25`) sobre el mismo texto, sin tildes ni palabras vacías (en preguntas largas el ruido de "una", "el", "no" desplazaba al documento correcto).
 - **Fusión:** Reciprocal Rank Fusion (k = 60) de los 12 mejores de cada lado; se entregan los 4 mejores.
 - **Embeddings:** `bge-m3` vía Ollama (multilingüe, 1024 dimensiones): el corpus real tiene párrafos en inglés sin traducir.
 
@@ -19,7 +19,7 @@ El corpus son 10 manuales (131 fragmentos). La solución debe levantarse con un 
 ## Alternativas descartadas
 | Opción | Motivo |
 |---|---|
-| pgvector | Buena opción si la API usara PostgreSQL; aquí obligaba a levantar un motor solo para 131 vectores |
+| pgvector | Buena opción si la API usara PostgreSQL; aquí obligaba a levantar un motor solo para 130 vectores |
 | Qdrant / Chroma | Otro servicio (o dependencias pesadas) sin beneficio a esta escala |
 | Azure AI Search | Es el destino en producción, pero exige cuenta de nube para evaluar la prueba |
 
