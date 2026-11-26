@@ -1,0 +1,36 @@
+# Enunciado de la prueba (no forma parte de la entrega)
+Prueba Técnica*.pdf
+
+# Secretos
+.env
+*.local.json
+
+# .NET
+bin/
+obj/
+*.user
+TestResults/
+*.db
+*.db-shm
+*.db-wal
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+coverage/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+rag-service/data/
+
+# SO / IDE
+.DS_Store
+.vs/
+.idea/
+.vscode/
+.claude/
