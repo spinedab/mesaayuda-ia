@@ -14,13 +14,13 @@ from datetime import UTC, datetime
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import StreamingResponse
 
+from app.almacen import AlmacenVectorial
 from app.config import Ajustes, obtener_ajustes
 from app.embeddings import crear_embedder
 from app.ingesta.pipeline import ingestar
 from app.llm import ErrorLLM, crear_llm
 from app.modelos import PeticionIngesta, PeticionPregunta, RespuestaPregunta, ResultadoIngesta
 from app.servicio import IndiceNoDisponible, ServicioRag
-from app.almacen import AlmacenVectorial
 
 correlacion: contextvars.ContextVar[str] = contextvars.ContextVar("correlacion", default="-")
 _RESERVADOS = set(logging.LogRecord("", 0, "", 0, "", (), None).__dict__) | {"message", "asctime"}
@@ -96,7 +96,16 @@ def crear_app(ajustes: Ajustes | None = None, servicio: ServicioRag | None = Non
             raise HTTPException(status_code=401, detail="API key inválida")
 
     def obtener_servicio(request: Request) -> ServicioRag:
-        return request.app.state.servicio  # type: ignore[no-any-return]
+        servicio_actual: ServicioRag = request.app.state.servicio
+        # Auto-recuperación: si la ingesta inicial falló (p. ej. Ollama aún descargando el modelo),
+        # se reintenta en la primera petición en lugar de exigir un reinicio.
+        if servicio_actual.almacen is None and request.app.state.embedder is not None:
+            try:
+                servicio_actual.almacen, resultado = ingestar(ajustes, request.app.state.embedder)
+                log.info("ingesta_diferida", extra=resultado.model_dump())
+            except Exception:
+                log.exception("ingesta_diferida_fallida")
+        return servicio_actual
 
     @app.get("/health", tags=["operación"])
     def health(servicio: ServicioRag = Depends(obtener_servicio)) -> dict[str, object]:

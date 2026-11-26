@@ -1,0 +1,73 @@
+# MesaAyuda IA – levanta toda la solución:  cp .env.example .env && docker compose up --build
+#
+#   Portal  http://localhost:4200      API/Swagger  http://localhost:5080/swagger
+#
+# El perfil "ollama" (activo por defecto en .env.example) incluye un Ollama propio y descarga
+# los modelos en el primer arranque. Para usar el Ollama del host o ningún modelo, ver README.
+services:
+  web:
+    build: ./frontend
+    ports: ["4200:80"]
+    depends_on: [api]
+    restart: unless-stopped
+
+  api:
+    build: ./backend
+    ports: ["5080:8080"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__MesaAyuda: Data Source=/data/mesaayuda.db
+      Jwt__Clave: ${JWT_CLAVE:?Define JWT_CLAVE en .env (mínimo 32 caracteres)}
+      Rag__UrlBase: http://rag:8000
+      Rag__ApiKey: ${RAG_API_KEY:?Define RAG_API_KEY en .env}
+      Semilla__Password: ${SEMILLA_PASSWORD:-Demo123*}
+      Cors__Origenes__0: http://localhost:4200
+    volumes: ["api-datos:/data"]
+    depends_on: [rag]
+    restart: unless-stopped
+
+  rag:
+    build: ./rag-service
+    # Sin puerto publicado: la API .NET es la única puerta de entrada al servicio de IA.
+    expose: ["8000"]
+    environment:
+      RAG_CORPUS_DIR: /corpus
+      RAG_INDICE_DIR: /srv/data/indice
+      RAG_API_KEY: ${RAG_API_KEY:?Define RAG_API_KEY en .env}
+      RAG_PROVEEDOR_EMBEDDINGS: ${RAG_PROVEEDOR_EMBEDDINGS:-ollama}
+      RAG_PROVEEDOR_LLM: ${RAG_PROVEEDOR_LLM:-ollama}
+      RAG_OLLAMA_URL: ${RAG_OLLAMA_URL:-http://ollama:11434}
+      RAG_MODELO_EMBEDDINGS: ${RAG_MODELO_EMBEDDINGS:-bge-m3}
+      RAG_MODELO_LLM: ${RAG_MODELO_LLM:-gemma4:e4b}
+    volumes:
+      - ./corpus:/corpus:ro
+      - rag-indice:/srv/data
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    restart: unless-stopped
+
+  ollama:
+    profiles: [ollama]
+    image: ollama/ollama:latest
+    volumes: ["ollama-modelos:/root/.ollama"]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  ollama-modelos:
+    profiles: [ollama]
+    image: ollama/ollama:latest
+    depends_on:
+      ollama: { condition: service_healthy }
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["ollama pull ${RAG_MODELO_EMBEDDINGS:-bge-m3} && ollama pull ${RAG_MODELO_LLM:-gemma4:e4b}"]
+    restart: "no"
+
+volumes:
+  api-datos:
+  rag-indice:
+  ollama-modelos:
