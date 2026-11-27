@@ -24,8 +24,10 @@ jobs:
       - run: dotnet restore MesaAyuda.slnx
       - run: dotnet build MesaAyuda.slnx --no-restore -c Release
       - run: dotnet test MesaAyuda.slnx --no-build -c Release --logger "trx;LogFileName=pruebas.trx"
+      # El reporte es un extra: si la cuenta no tiene cuota de artefactos, no debe tumbar el job.
       - uses: actions/upload-artifact@v4
         if: always()
+        continue-on-error: true
         with:
           name: resultados-backend
           path: backend/**/TestResults/*.trx
