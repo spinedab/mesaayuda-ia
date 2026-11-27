@@ -3,13 +3,14 @@ import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/cor
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { AuthService } from '../../../core/auth/auth.service';
-import { ESTADOS, ETIQUETA_ESTADO, EstadoCaso } from '../../../core/modelos';
+import { ESTADOS, ETIQUETA_ESTADO } from '../../../core/modelos';
 import { EstadoCarga } from '../../../shared/estado-carga';
 import { Insignia } from '../../../shared/insignia';
+import { PaginadorEs } from '../../../shared/paginador-es';
 import { CasosStore } from './casos.store';
 
 @Component({
@@ -18,7 +19,7 @@ import { CasosStore } from './casos.store';
     DatePipe, RouterLink, MatButtonModule, MatFormFieldModule, MatPaginatorModule, MatSelectModule, MatTableModule,
     EstadoCarga, Insignia,
   ],
-  providers: [CasosStore],
+  providers: [CasosStore, { provide: MatPaginatorIntl, useClass: PaginadorEs }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="encabezado">
@@ -127,9 +128,5 @@ export class CasosListaPage implements OnInit {
 
   protected paginar(evento: PageEvent): void {
     this.store.irAPagina(evento.pageIndex + 1, evento.pageSize);
-  }
-
-  protected filtrar(estado: EstadoCaso | null): void {
-    this.store.filtrarPorEstado(estado);
   }
 }

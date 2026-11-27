@@ -10,10 +10,10 @@ import { FuenteCitada } from '../core/modelos';
   template: `
     @if (fuentes().length > 0) {
       <section class="fuentes" aria-label="Fuentes citadas">
-        <h4>Fuentes citadas</h4>
+        <h4>{{ enCurso() ? 'Fuentes consultadas' : 'Fuentes citadas' }}</h4>
         <ol>
           @for (fuente of fuentes(); track $index) {
-            <li [class.fuente--no-citada]="!fuente.citada">
+            <li [class.fuente--no-citada]="!enCurso() && !fuente.citada">
               <details>
                 <summary>
                   <strong>[{{ $index + 1 }}] {{ fuente.documento }}</strong>
@@ -21,7 +21,7 @@ import { FuenteCitada } from '../core/modelos';
                   <span class="fuente__puntaje" title="Similitud con la pregunta">
                     {{ fuente.puntaje | number: '1.2-2' }}
                   </span>
-                  @if (!fuente.citada) {
+                  @if (!enCurso() && !fuente.citada) {
                     <span class="fuente__nota">recuperada, no citada</span>
                   }
                 </summary>
@@ -38,6 +38,8 @@ import { FuenteCitada } from '../core/modelos';
 })
 export class FuentesCitadas {
   readonly fuentes = input.required<FuenteCitada[]>();
+  /** Mientras el LLM genera aún no se sabe cuáles fuentes citará. */
+  readonly enCurso = input(false);
 
   protected ubicacion(fuente: FuenteCitada): string {
     return fuente.pagina ? `${fuente.seccion}, pág. ${fuente.pagina}` : fuente.seccion;

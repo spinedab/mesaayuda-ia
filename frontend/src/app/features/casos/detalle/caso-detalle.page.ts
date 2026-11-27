@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnDestroy, effect, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, effect, inject, input, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -100,7 +100,7 @@ import { PanelSugerencia } from './panel-sugerencia';
                   <p class="sugerencia__texto">Buscando en los manuales…</p>
                 }
                 @if (generacion.fuentes.length > 0) {
-                  <app-fuentes-citadas [fuentes]="generacion.fuentes" />
+                  <app-fuentes-citadas [fuentes]="generacion.fuentes" [enCurso]="true" />
                 }
               </article>
             }
@@ -153,7 +153,12 @@ export class CasoDetallePage implements OnDestroy {
   });
 
   constructor() {
-    effect(() => this.store.cargar(this.id()));
+    effect(() => {
+      const id = this.id();
+      // untracked: la carga lee otras señales (p. ej. el token en el interceptor) y no deben
+      // convertirse en dependencias; si no, al cerrar sesión se relanzaría la petición sin token.
+      untracked(() => this.store.cargar(id));
+    });
   }
 
   protected responder(): void {
