@@ -13,6 +13,11 @@ La hora exacta de cada paso está en el historial de commits (`git log --date=is
 | 5 | **Portal Angular** | Se escribió contra el contrato ya fijado por la API: login, listado, alta, detalle y panel de sugerencia con streaming |
 | 6 | Documentación de liderazgo, compose y CI | Se fue escribiendo en los tiempos muertos de descargas y compilaciones |
 
+## Defectos encontrados al verificar (y corregidos)
+- **RAG – umbral de anclaje:** con 0,45 se abstenía ante "¿Qué es el CUFE?", que sí está en el corpus. Lo detectó la evaluación.
+- **RAG – BM25 con palabras vacías:** con la pregunta larga de un caso real (título + descripción) el ranking léxico lo dominaban "una", "el", "no" y dejaba fuera el manual de notas de crédito. Lo detectó la prueba de extremo a extremo, no el set de evaluación (sus preguntas son cortas): el set debe incluir preguntas con la forma de los casos reales.
+- **Portal – recarga sin token al cerrar sesión:** el `effect` que carga el caso dependía sin querer de la señal de sesión (leída por el interceptor). Lo detectó el recorrido en el navegador.
+
 ## Qué se priorizó
 1. **Que el flujo completo funcione:** el cliente registra un caso → el analista pide la sugerencia → la IA responde con fuentes → el analista edita y aprueba → el cliente la ve.
 2. **Las reglas del enunciado como reglas de dominio con pruebas:** flujo de estados, cierre sin respuesta, visibilidad por rol, aprobación solo por analista.
