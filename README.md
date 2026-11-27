@@ -194,9 +194,9 @@ Ejecutado en el equipo de trabajo (macOS, Ollama local con `bge-m3` y `gemma4:e4
 | `ng test` y `ng build` (portal) | 24 pruebas en verde; compilación de producción correcta |
 | `python -m scripts.evaluar` | Resultados en [docs/evaluacion-rag.md](docs/evaluacion-rag.md) |
 | Recorrido manual en el navegador con los tres servicios locales | Login por rol, alta de caso con validaciones, sugerencia en streaming con fuentes, aprobación, cambio de estado, vista del cliente |
+| Pipeline de CI en GitHub Actions | Los tres jobs en verde (API .NET, servicio RAG y portal) |
 | Caída del RAG | La API respondió 503 con `Retry-After` en ~1 s y `/health/ready` pasó a `Degraded` |
 
 **No verificado:**
 - **`docker compose up`.** El equipo de trabajo no tenía Docker en ejecución ni espacio en disco para construir las imágenes. `docker compose config` valida la sintaxis, pero los Dockerfiles no se han construido: conviene probarlos antes de la entrega. La Opción B (local) sí está probada.
-- **El pipeline de CI**, que no ha corrido porque el repositorio aún no se ha publicado en GitHub.
 - **Modelos distintos a `gemma4:e4b`.** Un LLM más pequeño puede citar peor y bajar las métricas.
