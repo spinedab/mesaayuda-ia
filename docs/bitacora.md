@@ -17,6 +17,12 @@ La hora exacta de cada paso está en el historial de commits (`git log --date=is
 - **RAG – umbral de anclaje:** con 0,45 se abstenía ante "¿Qué es el CUFE?", que sí está en el corpus. Lo detectó la evaluación.
 - **RAG – BM25 con palabras vacías:** con la pregunta larga de un caso real (título + descripción) el ranking léxico lo dominaban "una", "el", "no" y dejaba fuera el manual de notas de crédito. Lo detectó la prueba de extremo a extremo, no el set de evaluación (sus preguntas son cortas): el set debe incluir preguntas con la forma de los casos reales.
 - **Portal – recarga sin token al cerrar sesión:** el `effect` que carga el caso dependía sin querer de la señal de sesión (leída por el interceptor). Lo detectó el recorrido en el navegador.
+- **Docker – la imagen de la API no construía:** el `.dockerignore` solo excluía `bin/` y `obj/` en la raíz, y las carpetas anidadas pisaban el `restore` del contenedor. Lo detectó la primera construcción real de las imágenes, que no pudo hacerse hasta tener Docker y espacio en disco. De paso apareció un *health check* del portal que apuntaba a IPv6.
+
+## Ajustes posteriores a la primera entrega
+- **Proveedor `auto`:** el RAG usa Ollama si lo encuentra y, si no, arranca con el generador extractivo. Motivo: que `docker compose up` le funcione al panel sin descargar 11 GB. Se midió también ese modo ([resultados](evaluacion-rag-sin-modelos.md)) para no presentar como equivalente algo que no lo es.
+- **Umbral de anclaje por modelo de embeddings:** el de `bge-m3` (0,38) no sirve para hashing, que puntúa en otra escala (0,24).
+- **`docker compose up` verificado** de extremo a extremo, con y sin Ollama.
 
 ## Qué se priorizó
 1. **Que el flujo completo funcione:** el cliente registra un caso → el analista pide la sugerencia → la IA responde con fuentes → el analista edita y aprueba → el cliente la ve.

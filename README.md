@@ -12,23 +12,34 @@ Mesa de ayuda donde los clientes registran casos de soporte y un asistente con R
 
 ## Cómo ejecutar
 
-### Opción A – Docker Compose (un comando)
+### Opción A – Docker Compose
 
 ```bash
-cp .env.example .env        # y define JWT_CLAVE y RAG_API_KEY (el archivo explica cómo generarlas)
+cp .env.example .env
 docker compose up --build
 ```
 
 - Portal: <http://localhost:4200>
 - API y Swagger: <http://localhost:5080/swagger>
 
-El primer arranque descarga los modelos de Ollama (`bge-m3`, 1,2 GB, y el LLM). Mientras terminan, la API responde 503 controlado al pedir sugerencias; el resto del sistema funciona.
+Levanta en cualquier máquina con Docker, sin llaves ni descargas de modelos. El servicio RAG elige el proveedor al arrancar (`auto`):
 
-| Quiero… | En `.env` |
-|---|---|
-| Usar el Ollama de mi máquina (recomendado en macOS: usa la GPU) | `COMPOSE_PROFILES=` y `RAG_OLLAMA_URL=http://host.docker.internal:11434` |
-| Un LLM más liviano | `RAG_MODELO_LLM=<modelo de Ollama>` (por ejemplo uno de 3B parámetros) |
-| Probar sin descargar ningún modelo | `COMPOSE_PROFILES=`, `RAG_PROVEEDOR_LLM=mock` y `RAG_PROVEEDOR_EMBEDDINGS=hash` |
+| Si en la máquina… | El asistente usa | Calidad de las respuestas |
+|---|---|---|
+| Hay Ollama con `bge-m3` y `gemma4:e4b` | Embeddings y LLM locales | La de la [evaluación](docs/evaluacion-rag.md) |
+| No hay Ollama | Generador extractivo + embeddings por hashing | Más pobre: copia y cita frases del manual ([medición](docs/evaluacion-rag-sin-modelos.md)) |
+
+Cada respuesta guarda qué modelo la produjo (`Asistente IA (ollama:gemma4:e4b)` o `(mock:extractivo)`), así que siempre se ve cuál está activo. También aparece en `GET /health` del RAG y en sus logs de arranque.
+
+Para evaluar con el LLM real:
+
+```bash
+ollama pull bge-m3 && ollama pull gemma4:e4b
+OLLAMA_HOST=0.0.0.0 ollama serve          # debe escuchar fuera de localhost para que Docker lo alcance
+docker compose up --build
+```
+
+Otras opciones en [`.env.example`](.env.example): un LLM más liviano (`RAG_MODELO_LLM`), o un Ollama dentro de Docker con el perfil `ollama` (descarga unos 11 GB y es lento sin GPU).
 
 ### Opción B – Local, sin Docker
 
@@ -81,17 +92,26 @@ Son cuentas sembradas solo para la demo; no hay registro de usuarios.
 | `ConnectionStrings__MesaAyuda` | API | Cadena de SQLite (por defecto `Data Source=mesaayuda.db`) |
 | `Rag__UrlBase`, `Rag__TimeoutPorIntentoSegundos`, `Rag__TimeoutTotalSegundos`, `Rag__Reintentos` | API | Dirección y resiliencia de la llamada al RAG |
 | `LimiteIa__PeticionesPorMinuto` | API | Límite de sugerencias por usuario (por defecto 10) |
-| `RAG_PROVEEDOR_LLM` / `RAG_PROVEEDOR_EMBEDDINGS` | RAG | `ollama`, o `mock` / `hash` para funcionar sin modelos |
+| `RAG_PROVEEDOR_LLM` / `RAG_PROVEEDOR_EMBEDDINGS` | RAG | `auto` (por defecto: Ollama si está disponible; si no, sin modelos), `ollama`, o `mock` / `hash` |
 | `RAG_OLLAMA_URL`, `RAG_MODELO_LLM`, `RAG_MODELO_EMBEDDINGS` | RAG | Servidor y modelos de Ollama |
 | `RAG_TOP_K`, `RAG_UMBRAL_SIMILITUD`, `RAG_MAX_TOKENS_RESPUESTA`, `RAG_CHUNK_TAMANO`, `RAG_CHUNK_SOLAPAMIENTO` | RAG | Recuperación, anclaje, costos y chunking |
 
-Ningún secreto está en el repositorio: se usan `.env` (ignorado por git), variables de entorno o `dotnet user-secrets`. Plantillas: [`.env.example`](.env.example) y [`rag-service/.env.example`](rag-service/.env.example).
+Ningún secreto real está en el repositorio: se usan `.env` (ignorado por git), variables de entorno o `dotnet user-secrets`. `.env.example` trae valores marcados como solo de demostración para poder evaluar con un comando; hay que cambiarlos fuera de una demo. Plantillas: [`.env.example`](.env.example) y [`rag-service/.env.example`](rag-service/.env.example).
 
 ## Proveedor de LLM
 
 **Ollama local, sin costo ni llaves.** Embeddings con `bge-m3` (multilingüe, 1024 dimensiones) y generación con `gemma4:e4b`, que es el modelo con el que se obtuvieron los [resultados de evaluación](docs/evaluacion-rag.md). Ambos están detrás de interfaces (`Embedder`, `LLM`), así que cambiar a Azure OpenAI es añadir un adaptador.
 
-También hay un **mock** detrás de la misma interfaz (`RAG_PROVEEDOR_LLM=mock`): un generador extractivo que copia y cita las frases del contexto más parecidas a la pregunta. Sirve para levantar la solución sin modelos y es el que usan las pruebas automáticas; no razona, así que sus respuestas son más pobres.
+También hay un **mock** detrás de la misma interfaz: un generador extractivo que copia y cita las frases del contexto más parecidas a la pregunta, con embeddings por hashing. Es lo que usa el modo `auto` cuando no encuentra Ollama y lo que usan las pruebas automáticas. No es un LLM y no razona.
+
+| Medido sobre el mismo set | Ollama (`gemma4:e4b` + `bge-m3`) | Sin modelos (extractivo + hashing) |
+|---|---|---|
+| Hit rate@4 | 1,00 | 0,90 |
+| Fidelidad | 0,99 | 0,90 |
+| Exactitud | 0,90 | 0,40 |
+| Abstención correcta | 1,00 | 1,00 |
+
+El modo sin modelos existe para que la solución levante en cualquier parte, no para sustituir al LLM: por eso el umbral de anclaje se calibra aparte para cada modelo de embeddings (0,38 con `bge-m3`, 0,24 con hashing).
 
 ## Backend (.NET)
 
@@ -179,7 +199,7 @@ Declaración: esta entrega se construyó con **Claude Code** (Anthropic) trabaja
 | Corpus | El asistente escribió el script que descarga y convierte la documentación pública de Odoo |
 | Infraestructura (`docker-compose.yml`, Dockerfiles, CI) | Generados por el asistente |
 | Documentación de `/docs` y este README | Borrador generado por el asistente |
-| Verificación | El asistente ejecutó las pruebas, la evaluación del RAG y el recorrido completo en el navegador; con eso encontró y corrigió tres defectos (umbral de anclaje que rechazaba una pregunta respondible, BM25 dominado por palabras vacías en preguntas largas, y una recarga sin token al cerrar sesión desde el detalle) |
+| Verificación | El asistente ejecutó las pruebas, la evaluación del RAG y el recorrido completo en el navegador; con eso encontró y corrigió cuatro defectos (umbral de anclaje que rechazaba una pregunta respondible, BM25 dominado por palabras vacías en preguntas largas, una recarga sin token al cerrar sesión desde el detalle, y una imagen Docker de la API que no construía) |
 
 Ninguna cifra de este repositorio es estimada: los resultados de evaluación y los conteos de pruebas salen de ejecuciones reales registradas abajo.
 
@@ -190,13 +210,15 @@ Ejecutado en el equipo de trabajo (macOS, Ollama local con `bge-m3` y `gemma4:e4
 | Qué | Resultado |
 |---|---|
 | `dotnet test` (backend) | 29 pruebas en verde: reglas de negocio + API en memoria con SQLite y migraciones |
-| `pytest` (RAG) | 23 pruebas en verde |
+| `pytest` (RAG) | 24 pruebas en verde |
 | `ng test` y `ng build` (portal) | 24 pruebas en verde; compilación de producción correcta |
 | `python -m scripts.evaluar` | Resultados en [docs/evaluacion-rag.md](docs/evaluacion-rag.md) |
 | Recorrido manual en el navegador con los tres servicios locales | Login por rol, alta de caso con validaciones, sugerencia en streaming con fuentes, aprobación, cambio de estado, vista del cliente |
+| `docker compose up --build` | Las tres imágenes construyen y los contenedores quedan `healthy`. Flujo probado a través del portal: login, alta de caso, sugerencia con fuentes y streaming. Probado con Ollama del host y también sin Ollama (cae al generador extractivo) |
 | Pipeline de CI en GitHub Actions | Los tres jobs en verde (API .NET, servicio RAG y portal) |
 | Caída del RAG | La API respondió 503 con `Retry-After` en ~1 s y `/health/ready` pasó a `Degraded` |
 
 **No verificado:**
-- **`docker compose up`.** El equipo de trabajo no tenía Docker en ejecución ni espacio en disco para construir las imágenes. `docker compose config` valida la sintaxis, pero los Dockerfiles no se han construido: conviene probarlos antes de la entrega. La Opción B (local) sí está probada.
 - **Modelos distintos a `gemma4:e4b`.** Un LLM más pequeño puede citar peor y bajar las métricas.
+- **El perfil `ollama` de Docker Compose** (Ollama dentro de Docker): implica descargar unos 11 GB y no se ejecutó.
+- **Docker en Linux o Windows.** Se probó en macOS con Colima; en Linux, `host.docker.internal` se resuelve con `extra_hosts`, que ya está declarado.
