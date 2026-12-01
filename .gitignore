@@ -34,3 +34,6 @@ rag-service/data/
 .idea/
 .vscode/
 .claude/
+
+# Entregables empaquetados
+*.zip
