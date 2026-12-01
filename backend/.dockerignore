@@ -1,4 +1,4 @@
-bin
-obj
-*.db
-TestResults
+**/bin
+**/obj
+**/*.db
+**/TestResults
