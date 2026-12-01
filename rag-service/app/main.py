@@ -72,8 +72,10 @@ def crear_app(ajustes: Ajustes | None = None, servicio: ServicioRag | None = Non
                 log.info("ingesta_inicial", extra=resultado.model_dump())
             except Exception:  # el servicio arranca igual; /health informa que falta el índice
                 log.exception("ingesta_inicial_fallida")
+        llm = crear_llm(ajustes)
+        log.info("proveedores", extra={"embeddings": embedder.nombre, "llm": llm.nombre})
         app.state.embedder = embedder
-        app.state.servicio = ServicioRag(ajustes, embedder, crear_llm(ajustes), almacen)
+        app.state.servicio = ServicioRag(ajustes, embedder, llm, almacen)
         yield
 
     app = FastAPI(
@@ -113,8 +115,9 @@ def crear_app(ajustes: Ajustes | None = None, servicio: ServicioRag | None = Non
         return {
             "estado": "ok" if almacen else "sin_indice",
             "fragmentos": len(almacen.fragmentos) if almacen else 0,
-            "modelo_embeddings": ajustes.modelo_embeddings if ajustes.proveedor_embeddings == "ollama" else "hash",
-            "modelo_llm": ajustes.modelo_llm if ajustes.proveedor_llm == "ollama" else "mock",
+            # Proveedores realmente en uso (con "auto" pueden ser Ollama o los adaptadores sin modelos).
+            "modelo_embeddings": str(almacen.manifiesto.get("modelo_embeddings")) if almacen else "-",
+            "modelo_llm": servicio.modelo_llm,
         }
 
     @app.post("/ingesta", response_model=ResultadoIngesta, tags=["rag"], dependencies=[Depends(exigir_api_key)])

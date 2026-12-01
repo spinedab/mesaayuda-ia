@@ -86,7 +86,7 @@ class EmbedderHash:
     def embeber(self, textos: list[str]) -> Vectores:
         matriz = np.zeros((len(textos), self._dimension), dtype=np.float32)
         for fila, texto in enumerate(textos):
-            for token in tokenizar(texto):
+            for token in tokenizar_lexico(texto):  # sin palabras vacías: no inflan la similitud
                 indice = int.from_bytes(hashlib.md5(token.encode()).digest()[:4], "big")  # noqa: S324
                 matriz[fila, indice % self._dimension] += 1.0
         return _normalizar(matriz)
@@ -116,9 +116,23 @@ class EmbedderConCache:
         return salida
 
 
+def ollama_tiene(url: str, modelo: str) -> bool:
+    """True si Ollama responde en `url` y tiene descargado `modelo` (con o sin etiqueta)."""
+    try:
+        respuesta = httpx.get(f"{url.rstrip('/')}/api/tags", timeout=3.0)
+        respuesta.raise_for_status()
+        nombres = [m.get("name", "") for m in respuesta.json().get("models", [])]
+    except (httpx.HTTPError, ValueError):
+        return False
+    return any(n == modelo or n.split(":")[0] == modelo for n in nombres)
+
+
 def crear_embedder(ajustes: Ajustes) -> Embedder:
+    proveedor = ajustes.proveedor_embeddings
+    if proveedor == "auto":
+        proveedor = "ollama" if ollama_tiene(ajustes.ollama_url, ajustes.modelo_embeddings) else "hash"
     base: Embedder
-    if ajustes.proveedor_embeddings == "ollama":
+    if proveedor == "ollama":
         base = EmbedderOllama(ajustes.ollama_url, ajustes.modelo_embeddings)
     else:
         base = EmbedderHash()

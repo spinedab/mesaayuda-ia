@@ -36,10 +36,18 @@ class ServicioRag:
         self._embedder = embedder
         self._llm = llm
         self.almacen = almacen
+        # El umbral de anclaje depende de la escala del modelo de embeddings en uso.
+        self._umbral = (
+            ajustes.umbral_similitud_hash if embedder.nombre.startswith("hash") else ajustes.umbral_similitud
+        )
         self._cache: OrderedDict[str, tuple[float, RespuestaPregunta]] = OrderedDict()
         self._memoria: defaultdict[str, deque[tuple[str, str]]] = defaultdict(
             lambda: deque(maxlen=ajustes.memoria_turnos)
         )
+
+    @property
+    def modelo_llm(self) -> str:
+        return self._llm.nombre
 
     # ---------- API pública ----------
     def preguntar(self, pregunta: str, caso_id: str | None = None, k: int | None = None) -> RespuestaPregunta:
@@ -86,7 +94,7 @@ class ServicioRag:
 
         # 4) Anclaje previo: sin evidencia suficiente no se llama al LLM.
         mejor = max((r.puntaje for r in recuperados), default=0.0)
-        if mejor < self._ajustes.umbral_similitud:
+        if mejor < self._umbral:
             log.info("sin_evidencia", extra={"mejor_puntaje": mejor, "caso_id": caso_id})
             yield "fin", self._abstencion(FRASE_NO_SE, "sin_evidencia")
             return

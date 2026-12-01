@@ -50,7 +50,7 @@ def ajustes(tmp_path: Path) -> Ajustes:
     (corpus / "cierre.md").write_text(CIERRE, encoding="utf-8")
     return Ajustes(
         corpus_dir=corpus, indice_dir=tmp_path / "indice", proveedor_embeddings="hash",
-        proveedor_llm="mock", chunk_tamano=300, chunk_solapamiento=40, umbral_similitud=0.1,
+        proveedor_llm="mock", chunk_tamano=300, chunk_solapamiento=40, umbral_similitud_hash=0.1,
         top_k=2, api_key="secreta", _env_file=None,  # type: ignore[call-arg]
     )
 

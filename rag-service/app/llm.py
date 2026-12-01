@@ -10,7 +10,7 @@ from typing import Protocol
 import httpx
 
 from app.config import Ajustes
-from app.embeddings import tokenizar
+from app.embeddings import ollama_tiene, tokenizar_lexico
 from app.prompt import FRASE_NO_SE
 
 
@@ -93,11 +93,11 @@ class LLMMock:
     def generar_stream(self, mensajes: list[dict[str, str]], max_tokens: int, uso: Uso) -> Iterator[str]:
         usuario = mensajes[-1]["content"]
         pregunta = re.search(r"<pregunta>\n(.*?)\n</pregunta>", usuario, re.S)
-        terminos = set(tokenizar(pregunta.group(1) if pregunta else ""))
+        terminos = set(tokenizar_lexico(pregunta.group(1) if pregunta else ""))
         candidatas: list[tuple[int, int, str]] = []
         for n, texto in re.findall(r'<fuente n="(\d+)"[^\n]*>\n(.*?)\n</fuente>', usuario, re.S):
             for frase in re.split(r"(?<=[.!?])\s+|\n+", texto):
-                solape = len(terminos & set(tokenizar(frase)))
+                solape = len(terminos & set(tokenizar_lexico(frase)))
                 if solape >= 2 and len(frase) > 30:
                     candidatas.append((solape, int(n), frase.strip()))
         candidatas.sort(key=lambda c: -c[0])
@@ -109,6 +109,9 @@ class LLMMock:
 
 
 def crear_llm(ajustes: Ajustes) -> LLM:
-    if ajustes.proveedor_llm == "ollama":
+    proveedor = ajustes.proveedor_llm
+    if proveedor == "auto":
+        proveedor = "ollama" if ollama_tiene(ajustes.ollama_url, ajustes.modelo_llm) else "mock"
+    if proveedor == "ollama":
         return LLMOllama(ajustes.ollama_url, ajustes.modelo_llm, ajustes.timeout_llm_segundos)
     return LLMMock()

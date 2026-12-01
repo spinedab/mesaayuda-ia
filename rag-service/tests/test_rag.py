@@ -151,3 +151,15 @@ def test_bm25_ignora_palabras_vacias() -> None:
     from app.embeddings import tokenizar_lexico
 
     assert tokenizar_lexico("¿Cómo anulo una factura que ya fue validada?") == ["anulo", "factura", "validada"]
+
+
+def test_proveedor_auto_cae_a_los_adaptadores_sin_modelos_si_no_hay_ollama(tmp_path: Path) -> None:
+    from app.embeddings import crear_embedder
+    from app.llm import crear_llm
+
+    # Puerto cerrado: Ollama "no está". La solución debe arrancar igual.
+    ajustes = Ajustes(corpus_dir=tmp_path, indice_dir=tmp_path, ollama_url="http://127.0.0.1:9", _env_file=None)  # type: ignore[call-arg]
+
+    assert ajustes.proveedor_llm == "auto" and ajustes.proveedor_embeddings == "auto"
+    assert crear_embedder(ajustes).nombre.startswith("hash")
+    assert crear_llm(ajustes).nombre == "mock:extractivo"

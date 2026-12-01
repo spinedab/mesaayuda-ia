@@ -95,7 +95,7 @@ def main() -> None:
     n, m = len(datos["respondibles"]), len(datos["fuera_de_corpus"])
     informe = f"""# Evaluación del RAG
 
-- LLM: `{llm.nombre}` · Embeddings: `{almacen.manifiesto.get('modelo_embeddings')}` · k = {ajustes.top_k} · umbral = {ajustes.umbral_similitud}
+- LLM: `{llm.nombre}` · Embeddings: `{almacen.manifiesto.get('modelo_embeddings')}` · k = {ajustes.top_k} · umbral = {servicio._umbral}
 - Corpus: {almacen.manifiesto.get('documentos')} documentos, {almacen.manifiesto.get('fragmentos')} fragmentos (chunk {ajustes.chunk_tamano}/{ajustes.chunk_solapamiento})
 - Duración: {time.perf_counter() - inicio:.0f} s · Tokens totales: {tokens}
 - Generado con `python -m scripts.evaluar` (métricas definidas en el docstring del script).

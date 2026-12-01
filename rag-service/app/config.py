@@ -16,8 +16,10 @@ class Ajustes(BaseSettings):
     indice_dir: Path = Path("./data/indice")
 
     # Proveedores (interfaz + adaptadores; "hash"/"mock" funcionan sin modelos ni red)
-    proveedor_embeddings: Literal["ollama", "hash"] = "ollama"
-    proveedor_llm: Literal["ollama", "mock"] = "ollama"
+    # "auto" usa Ollama si responde y tiene el modelo; si no, cae al adaptador sin modelos.
+    # Así la solución levanta en cualquier máquina y mejora sola cuando hay Ollama.
+    proveedor_embeddings: Literal["auto", "ollama", "hash"] = "auto"
+    proveedor_llm: Literal["auto", "ollama", "mock"] = "auto"
     ollama_url: str = "http://localhost:11434"
     modelo_embeddings: str = "bge-m3"
     modelo_llm: str = "gemma4:e4b"
@@ -30,7 +32,9 @@ class Ajustes(BaseSettings):
     # Recuperación
     top_k: int = 4
     candidatos: int = 12
-    umbral_similitud: float = 0.38  # calibrado con scripts/evaluar.py
+    umbral_similitud: float = 0.38  # calibrado con scripts/evaluar.py para bge-m3
+    # Los embeddings por hashing puntúan en otra escala (respondibles >= 0,27; fuera de corpus <= 0,21).
+    umbral_similitud_hash: float = 0.24
 
     # Control de costos
     max_tokens_respuesta: int = 400
